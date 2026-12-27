@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Live Grid: a light finishing layer on top of the site (owner's request, Dec 2026).
+   Everything it adds lives in this folder; it changes no colour, text, layout or font
+   of the site itself. To remove it, see README.md here.
+
+   Colours: only the site's own tokens from src/styles/global.css (--ink, --link,
+   --primary, --ias, --ies, --pes, currentColor), plus the light society tints the site
+   already uses for thin lines on dark grounds (#2fae55, #ff7a2f, #5b8fd6).
+   Every effect sits behind the content (z-index -1 inside its own card or section)
+   and ignores the pointer.
+   ========================================================================== */
+
+/* ---------- 5. Technical figures: JetBrains Mono for large standalone numbers ----------
+   The face only covers digits and number punctuation (no space, no letters), so Montserrat
+   stays the first available font: line heights are unchanged and units such as "rpm" stay
+   in Montserrat. live-grid.js fetches the file after the page has loaded, only on pages that
+   show such a number, then adds .lg-mono to <html>: the font never competes with the first
+   screen (without the script the numbers simply stay in Montserrat). */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0025, U+002B-002E, U+0030-0039; /* % + , - . 0-9 */
+}
+.lg-mono .figure-num,     /* home: member and event figures */
+.lg-mono .readout-value,  /* home power story: rpm, Hz, degrees */
+.lg-mono .history-year,   /* About: milestone years */
+.lg-mono h3.year {        /* Events: archive years */
+  font-family: 'JetBrains Mono', 'Montserrat Variable', 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ---------- 1. Power grid behind the home hero ----------
+   One 192px tile: minor lines every 48px, a stronger line through the middle and a node
+   where the strong lines cross. Centred, so a strong line runs down the middle of the page.
+   Drawn as a mask, so the colour is the theme's own ink. */
+.hero {
+  isolation: isolate; /* lets the grid sit at z-index -1, behind the wave and folders */
+}
+.hero::before,
+.hero .hero-media::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--ink);
+  opacity: var(--lg-grid-o, 0.08);
+  -webkit-mask: var(--lg-grid) center top / 192px 192px repeat;
+  mask: var(--lg-grid) center top / 192px 192px repeat;
+}
+.hero::before { z-index: -1; }
+/* Over the video veil, under the band's logo and text. */
+.hero .hero-media::before { z-index: 1; --lg-grid-o: 0.07; }
+:root {
+  --lg-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cpath d='M.5 0V192M48.5 0V192M144.5 0V192M0 .5H192M0 48.5H192M0 144.5H192' stroke='%23000' stroke-opacity='.42' fill='none'/%3E%3Cpath d='M96.5 0V192M0 96.5H192' stroke='%23000' fill='none'/%3E%3Ccircle cx='96.5' cy='96.5' r='3' fill='%23000'/%3E%3C/svg%3E");
+  --lg-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='28'%3E%3Cpath d='M1 0V15H50' stroke='%23000' stroke-width='2' fill='none'/%3E%3Ccircle cx='55' cy='15' r='4' stroke='%23000' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  --lg-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M3 3H20A5 5 0 0 1 25 8V25' stroke='%23000' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='3' cy='3' r='2.25'/%3E%3Ccircle cx='25' cy='25' r='2.25'/%3E%3C/svg%3E");
+}
+
+/* Light pulses (added by live-grid.js): short dashes of current running along grid lines,
+   in the society colours, behind the three-phase wave. */
+.lg-pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lg-c);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--lg-c) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: lg-run-x var(--lg-dur, 11s) linear var(--lg-delay, 0s) infinite;
+}
+.lg-pulse.is-v {
+  width: 2px;
+  height: 44px;
+  animation-name: lg-run-y;
+}
+.lg-pulse[data-c='ias'] { --lg-c: var(--ias); }
+.lg-pulse[data-c='ies'] { --lg-c: var(--ies); }
+.lg-pulse[data-c='pes'] { --lg-c: var(--pes); }
+/* Thin lines on the dark theme's navy use the site's light society tints (DESIGN.md). */
+[data-theme='dark'] .lg-pulse[data-c='ias'] { --lg-c: #2fae55; }
+[data-theme='dark'] .lg-pulse[data-c='ies'] { --lg-c: #ff7a2f; }
+[data-theme='dark'] .lg-pulse[data-c='pes'] { --lg-c: #5b8fd6; }
+.lg-paused .lg-pulse { animation-play-state: paused; }
+/* Each pulse crosses in the first 70% of its cycle, then rests unseen. */
+@keyframes lg-run-x {
+  0% { transform: translate(var(--lg-a), var(--lg-at)); opacity: 0; }
+  6%, 62% { opacity: 0.85; }
+  70%, 100% { transform: translate(var(--lg-b), var(--lg-at)); opacity: 0; }
+}
+@keyframes lg-run-y {
+  0% { transform: translate(var(--lg-at), var(--lg-a)); opacity: 0; }
+  6%, 62% { opacity: 0.85; }
+  70%, 100% { transform: translate(var(--lg-at), var(--lg-b)); opacity: 0; }
+}
+
+/* ---------- 2. Circuit accents: a trace leaving each section edge, a pad on card corners ----------
+   Classes added by live-grid.js only where it is safe (no pseudo-element in use, nothing
+   positioned against an outer box). Drawn in the element's own text colour, faintly. */
+.lg-pos { position: relative; }
+.lg-iso { isolation: isolate; }
+.lg-edge::before,
+.lg-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-color: currentColor;
+}
+.lg-edge::before {
+  top: 0;
+  left: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+  width: 64px;
+  height: 28px;
+  opacity: 0.28;
+  -webkit-mask: var(--lg-trace) no-repeat;
+  mask: var(--lg-trace) no-repeat;
+}
+.lg-card::after {
+  top: 9px;
+  right: 9px;
+  width: 28px;
+  height: 28px;
+  opacity: 0.3;
+  transition: opacity 240ms ease;
+  -webkit-mask: var(--lg-corner) no-repeat;
+  mask: var(--lg-corner) no-repeat;
+}
+
+/* ---------- 3. Hover: a soft glow on buttons, a border highlight on clickable cards ---------- */
+@media (hover: hover) {
+  /* Same transitions as global.css, plus the glow. */
+  .btn { transition: background-color 160ms ease, transform 120ms ease, box-shadow 240ms ease; }
+  .btn { --lg-glow: var(--link); }
+  .btn-inverse { --lg-glow: var(--ink); }
+  .header-join { --lg-glow: var(--field-paper); }
+  .btn-on-field { --lg-glow: currentColor; }
+  .btn:hover {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--lg-glow) 22%, transparent),
+      0 6px 22px -6px color-mix(in srgb, var(--lg-glow) 60%, transparent);
+  }
+
+  /* The card's own transitions (copied by the script into --lg-tr), plus the highlight;
+     never while the card is making its entrance. */
+  html .lg-hover:not([data-reveal='in']) { transition: var(--lg-tr, all 0s), box-shadow 240ms ease; }
+  a.lg-hover:hover,
+  .lg-hover:has(a:hover) {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, currentColor 26%, transparent),
+      0 10px 30px -14px color-mix(in srgb, var(--link) 70%, transparent);
+  }
+  a.lg-hover:hover::after,
+  .lg-hover:has(a:hover)::after { opacity: 0.75; }
+}
+
+/* ---------- 4. Sections without their own entrance fade in once (live-grid.js) ----------
+   Hidden only after the script has run and found the section below the screen. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-lg-fade=''] { opacity: 0; translate: 0 16px; }
+  html.js [data-lg-fade='in'] { transition: opacity 700ms ease, translate 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+}
+/* Phones: fade only, no rise. */
+@media (max-width: 767px) {
+  html.js [data-lg-fade=''] { translate: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-pulse { display: none; }
+}
+@media print {
+  .hero::before, .hero .hero-media::before, .lg-pulse, .lg-edge::before, .lg-card::after { display: none; }
+}
