@@ -1,29 +1,40 @@
 ---
 /**
- * "Specimens on colour tiles": each society shown through the things it works
- * on, each picture on its society's colour, captions outside the tiles.
+ * "Specimens on colour tiles": each society shown through what the chapter has done
+ * in its field, each picture on its society's colour, captions outside the tiles.
+ * Clear photos where they exist; otherwise the event's own footage (LoopVideo).
  */
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import { societyById } from '../../config/societies';
 import { url } from '../../lib/utils';
 import SocietyLogo from '../SocietyLogo.astro';
-import windTurbines from '../../assets/found/pes-wind-turbines.jpg';
-import tower from '../../assets/found/pes-transmission-tower.jpg';
-import igbt from '../../assets/found/ies-igbt-module.jpg';
-import scope from '../../assets/found/ies-oscilloscope-bench.jpg';
-import motor from '../../assets/found/ias-motor-cutaway.jpg';
-import robots from '../../assets/found/ias-robot-line.jpg';
-import cobot from '../../assets/found/ias-cobot-arm.jpg';
+import LoopVideo from '../LoopVideo.astro';
+import hall from '../../assets/chapter/tile-ias-hall.jpg';
+import visit from '../../assets/chapter/tile-ias-visit.jpg';
+import design from '../../assets/chapter/tile-ias-design.jpg';
+import iesLead from '../../assets/chapter/tile-ies-lead.jpg';
+import code from '../../assets/chapter/tile-ies-code.jpg';
 
-const tiles = [
-  { society: 'IAS', img: motor, alt: 'A cutaway electric motor showing rotor and windings', title: 'Electric machines', fact: 'The motors and drives that run every plant.' },
-  { society: 'IAS', img: robots, alt: 'Industrial robots stacking crates on a production line', title: 'Industry Applications Society', fact: 'Machines and power systems of industry.', wide: true, lead: true },
-  { society: 'IAS', img: cobot, alt: 'A collaborative robot arm on a steel work table', title: 'Automation', fact: 'Robots that work alongside people.' },
-  { society: 'IES', img: igbt, alt: 'An IGBT power module with screw terminals', title: 'Industrial Electronics Society', fact: 'Converters, drives and control.', lead: true },
-  { society: 'IES', img: scope, alt: 'An oscilloscope measuring a circuit on a lab bench', title: 'Measurement', fact: 'Seeing every switching edge on the scope.' },
-  { society: 'PES', img: tower, alt: 'A high-voltage transmission tower carrying power lines', title: 'Transmission', fact: 'Moving power across hundreds of kilometres with minimal loss.' },
-  { society: 'PES', img: windTurbines, alt: 'Offshore wind turbines standing in calm water', title: 'Power & Energy Society', fact: 'Generation, grids and renewables.', lead: true },
-] as const;
+interface Tile {
+  society: 'IAS' | 'IES' | 'PES';
+  img?: ImageMetadata;
+  video?: string;
+  alt: string;
+  title: string;
+  fact: string;
+  wide?: boolean;
+  lead?: boolean;
+}
+const tiles: Tile[] = [
+  { society: 'IAS', img: visit, alt: 'A member with a visitor badge at the entrance of Safran’s site', title: 'Industrial visits', fact: 'Real plants, shown by the engineers who run them.' },
+  { society: 'IAS', img: hall, alt: 'Members touring Safran’s aircraft-engine production hall', title: 'Industry Applications Society', fact: 'Industry from the inside: our visit to Safran in Soliman.', wide: true, lead: true },
+  { society: 'IAS', img: design, alt: 'A balloon-powered cart built from cups and wooden wheels', title: 'Design challenges', fact: 'Engineering against the clock, with few parts and a budget.' },
+  { society: 'IES', img: iesLead, alt: 'A speaker presenting the Industrial Electronics column of the slide One language, all three fields', title: 'Industrial Electronics Society', fact: 'Converters, drives, control and the code that runs them.', lead: true },
+  { society: 'IES', img: code, alt: 'Students solving a coding challenge on one laptop', title: 'Code and control', fact: 'From Python basics to Arduino flight dashboards.' },
+  { society: 'PES', video: '/media/loops/tile-pes-powerverse.mp4', alt: 'Video: the green-lit Powerverse hall, the opening ceremony and a panel discussion', title: 'Powerverse', fact: 'Our delegation at the society’s general meeting in Tunisia.' },
+  { society: 'PES', video: '/media/loops/tile-pes-rooftop.mp4', alt: 'Video: participants in hard hats on a solar rooftop, wiring panels and at the inverter cabinet', title: 'Power & Energy Society', fact: 'Generation, grids and renewables, hands-on on a solar rooftop.', lead: true },
+];
 ---
 <section class="section" aria-labelledby="societies-title" id="societies">
   <div class="wrap societies">
@@ -41,19 +52,25 @@ const tiles = [
         tiles.map((t, i) => {
           const s = societyById[t.society];
           return (
-            <li class:list={['tile-item', { wide: 'wide' in t && t.wide }]} data-reveal style={`--i: ${i % 4}`}>
+            <li class:list={['tile-item', { wide: t.wide }]} data-reveal style={`--i: ${i % 4}`}>
               {/* Logo or title sits above the photo, in a header of equal height on every tile. */}
               <h3 class="tile-title">
-                {'lead' in t && t.lead ? <SocietyLogo society={s.id} height={64} /> : t.title}
+                {t.lead ? <SocietyLogo society={s.id} height={64} /> : t.title}
               </h3>
               <div class={`tile field-${s.field}`} data-tilt>
-                <Image
-                  src={t.img}
-                  alt={t.alt}
-                  widths={[320, 480, 720, 960]}
-                  sizes="(min-width: 1100px) 26vw, (min-width: 640px) 45vw, 90vw"
-                  class="tile-img photo-reveal"
-                />
+                {t.video ? (
+                  <LoopVideo src={url(t.video)} label={t.alt} class="tile-img" />
+                ) : (
+                  t.img && (
+                    <Image
+                      src={t.img}
+                      alt={t.alt}
+                      widths={[320, 480, 720, 960]}
+                      sizes="(min-width: 1100px) 26vw, (min-width: 640px) 45vw, 90vw"
+                      class="tile-img photo-reveal"
+                    />
+                  )
+                )}
               </div>
               <p class="tile-fact">{t.fact}</p>
             </li>

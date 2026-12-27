@@ -23,13 +23,16 @@ const { upcoming } = await getEvents();
 const isUpcoming = upcoming.some((e) => e.id === entry.id);
 const field = fieldFor(data.societies[0]).replace('field-', '') as 'pes' | 'ies' | 'ias' | 'blue';
 
-const ogImage = await getImage({ src: data.cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+// Social preview: the cover photo or poster; events with only a video use the site's default image.
+const ogImage = data.cover ? await getImage({ src: data.cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' }) : undefined;
+// An event with its own footage opens on it (a muted loop), never on a frame grab.
+const video = data.video ? { src: url(`/media/events/${data.video}`) } : undefined;
 const gallery = await Promise.all(
   data.gallery.map(async (g) => ({ ...g, full: await getImage({ src: g.src, width: 1600, format: 'webp' }) })),
 );
 ---
-<BaseLayout title={data.title} description={data.summary} image={ogImage.src} type="article">
-  <PageHeader field={field} size="md" title={data.title} lead={data.summary} image={data.cover} imageAlt={data.coverAlt} />
+<BaseLayout title={data.title} description={data.summary} image={ogImage?.src} type="article">
+  <PageHeader field={field} size="md" title={data.title} lead={data.summary} image={data.cover} imageAlt={data.coverAlt} video={video} />
 
   <section aria-label="Event details">
     <div class="wrap detail">

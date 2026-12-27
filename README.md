@@ -123,8 +123,15 @@ DESIGN.md          the design system: colours, type, spacing, rules
 
 ## 3. Add an event
 
-1. Put the cover photo in `src/assets/events/` (create the folder the first time). Use a JPG at least
-   1600 px wide. The site resizes and compresses it automatically.
+1. **Filmed the event?** Its video is what the event shows, at the top of its page and in the Events
+   list: a silent `.mp4` of 5 to 10 seconds, 720 px wide, under 2 MB, made of steady shots with no
+   Instagram text on them, saved in `public/media/events/`, with its file name as `video:`. Never use
+   a screenshot of the video as a picture; put the event's photos in the `gallery` instead (the cover
+   is then optional, used only when the page is shared on social media).
+   **No video?** Put the cover photo in `src/assets/events/` (create the folder the first time): a
+   JPG at least 1600 px wide; the site resizes and compresses it automatically. No sharp photo either?
+   Use the event's poster (affiche): a square or portrait picture is shown whole on the society
+   colour, never cropped.
 2. Create a new file in `src/content/events/`. The file name becomes the web address, so use the date
    and a few words, lowercase with dashes: `2027-03-smart-grid-talk.md` becomes `/events/2027-03-smart-grid-talk/`.
 3. Copy this template into it and fill it in:
@@ -140,6 +147,7 @@ location: "Amphitheatre B, Faculty of Electrical Engineering"
 summary: "One or two sentences shown on cards and in search results (220 characters at most)."
 cover: ../../assets/events/smart-grid-talk.jpg
 coverAlt: "Describe what the photo shows, for people who cannot see it"
+# video: 2027-03-14-smart-grid-talk.mp4   # if filmed: a clip in public/media/events/ (then cover is optional)
 registrationUrl: "https://forms.gle/..."   # optional, shows a Register button while the event is upcoming
 # endDate: 2027-03-15          # optional, for events over several days
 ---
@@ -247,9 +255,12 @@ To start a new year, copy last year's file, rename it, and edit it:
 
 Until then, the form tells visitors to email you instead.
 
-**Photos from Wikimedia Commons.** The current photos of turbines, motors and robots are openly
-licensed pictures credited on `/credits/` (data in `src/data/image-credits.json`). If you remove one,
-also remove its entry from that file; if you add a found photo, add its credit.
+**Photos.** The site uses the chapter's own photos and videos, taken from its Instagram: the page
+pictures are in `src/assets/chapter/`, the Events page video loop is `public/media/events-loop.mp4`.
+To change one, replace the file with a sharp photo of the same shape and keep the same name; crop off
+the logo strip that Instagram exports print along the bottom. News pictures are in `src/assets/news/`.
+If you ever use a photo you did not take, put it in `src/assets/found/` and add its author and licence
+to `src/data/image-credits.json`: it then appears on `/credits/` (empty for now).
 
 ## 7. Publish your changes
 
@@ -330,7 +341,7 @@ The look is described in `DESIGN.md`. The short version:
 
 ---
 
-Built with Astro, Tailwind CSS and Montserrat (SIL Open Font License). Photographs from Wikimedia
+Built with Astro, Tailwind CSS and Montserrat (SIL Open Font License). Photos and video are the chapter's own; the few from Wikimedia
 Commons are credited on the Image credits page. IEEE and the society names are trademarks of IEEE.
 
 ## 12. The board app

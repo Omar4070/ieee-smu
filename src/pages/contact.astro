@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import Arrow from '../components/Arrow.astro';
 import { site } from '../config/site';
-import sunset from '../assets/found/mood-sunset-lines.jpg';
+import headerPhoto from '../assets/chapter/contact-header.jpg';
 
 const formAction = `https://formspree.io/f/${site.formspreeId}`;
 const mapSrc =
@@ -20,8 +20,8 @@ const social = [
     field="black"
     title="Contact us"
     lead="Questions about events, membership or partnerships. We answer within a few days during the semester."
-    image={sunset}
-    imageAlt="Power line towers silhouetted against an orange sunset"
+    image={headerPhoto}
+    imageAlt="Two chapter members talking on air at the SMU Radio Liberté corner"
   />
 
   <section class="section" aria-labelledby="form-title">
@@ -157,7 +157,6 @@ const social = [
 
 <script>
   import { site } from '../config/site';
-import sunset from '../assets/found/mood-sunset-lines.jpg';
 
   // Progressive enhancement: without JavaScript the form posts to Formspree directly.
   const form = document.querySelector<HTMLFormElement>('[data-contact-form]');

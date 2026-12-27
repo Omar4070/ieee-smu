@@ -6,17 +6,18 @@ import Arrow from '../components/Arrow.astro';
 import { membershipUrl, site } from '../config/site';
 import { societies } from '../config/societies';
 import { url } from '../lib/utils';
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import SocietyLogo from '../components/SocietyLogo.astro';
-import motor from '../assets/found/ias-motor-cutaway.jpg';
-import turbines from '../assets/found/pes-wind-turbines.jpg';
-import scope from '../assets/found/ies-oscilloscope-bench.jpg';
-import robots from '../assets/found/ias-robot-line.jpg';
+import LoopVideo from '../components/LoopVideo.astro';
+import iesPhoto from '../assets/chapter/join-ies.jpg';
+import iasPhoto from '../assets/chapter/join-ias.jpg';
 
-const rowPictures = {
-  PES: { src: turbines, alt: 'Offshore wind turbines in calm water' },
-  IES: { src: scope, alt: 'An oscilloscope measuring a circuit on a lab bench' },
-  IAS: { src: robots, alt: 'Industrial robots on a production line' },
+// Clear photos where they exist; the Power & Energy stand was only filmed, so its footage.
+const rowPictures: Record<string, { src?: ImageMetadata; video?: string; alt: string }> = {
+  PES: { video: '/media/events/2026-02-03-clubs-fair-stand.mp4', alt: 'Video: students laughing at the Power & Energy Society stand and posing in the chapter’s giant photo frame' },
+  IES: { src: iesPhoto, alt: 'Students gathered around a laptop at the Python workshop' },
+  IAS: { src: iasPhoto, alt: 'Members touring Safran’s aircraft-engine production hall' },
 };
 
 const ieeeBenefits = [
@@ -53,8 +54,7 @@ const steps = [
     field="pes"
     title="Join the chapter"
     lead="Membership of IEEE and its societies, and why it is worth it while you are still a student."
-    image={motor}
-    imageAlt="A cutaway electric motor showing its rotor and stator windings"
+    band={[url('/media/bands/join-left.mp4'), url('/media/bands/join-middle.mp4'), url('/media/bands/join-right.mp4')]}
   />
 
   <section class="section" aria-labelledby="ieee-title">
@@ -110,13 +110,17 @@ const steps = [
                   Membership details <Arrow size={16} direction="up-right" />
                 </a>
               </div>
-              <Image
-                src={rowPictures[s.id].src}
-                alt={rowPictures[s.id].alt}
-                widths={[320, 480, 720]}
-                sizes="(min-width: 900px) 24vw, 92vw"
-                class="society-img photo-reveal"
-              />
+              {rowPictures[s.id].video ? (
+                <LoopVideo src={url(rowPictures[s.id].video!)} label={rowPictures[s.id].alt} class="society-img" />
+              ) : (
+                <Image
+                  src={rowPictures[s.id].src!}
+                  alt={rowPictures[s.id].alt}
+                  widths={[320, 480, 720]}
+                  sizes="(min-width: 900px) 24vw, 92vw"
+                  class="society-img photo-reveal"
+                />
+              )}
             </li>
           ))
         }

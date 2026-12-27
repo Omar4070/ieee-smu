@@ -5,8 +5,7 @@ import PageHeader from '../../components/PageHeader.astro';
 import Arrow from '../../components/Arrow.astro';
 import SocietyLogo from '../../components/SocietyLogo.astro';
 import EventTrace from '../../components/events/EventTrace.astro';
-import { fieldFor, formatRange, getEvents, isoDate, url } from '../../lib/utils';
-import lightning from '../../assets/found/mood-lightning.jpg';
+import { fieldFor, formatRange, getEvents, isoDate, isPoster, url } from '../../lib/utils';
 
 const { upcoming, past } = await getEvents();
 
@@ -25,8 +24,8 @@ for (const e of past) {
     field="black"
     title="Events"
     lead="Workshops, talks, industrial visits and competitions. Open to every engineering student; most are free."
-    image={lightning}
-    imageAlt="A lightning bolt striking from a blue storm cloud"
+    video={{ src: url('/media/events-loop.mp4') }}
+    imageAlt="Moments from our events: the Powerverse hall, the solar bootcamp rooftop, Build Sprint, the clubs fair and the Python workshop"
   />
 
   <EventTrace />
@@ -47,15 +46,33 @@ for (const e of past) {
         {
           upcoming.map((e, i) => (
             <li class="upcoming">
-              <div class={`upcoming-media ${fieldFor(e.data.societies[0])}`} data-reveal data-tilt>
-                <Image
-                  src={e.data.cover}
-                  alt={e.data.coverAlt}
-                  widths={[480, 720, 960, 1200]}
-                  sizes="(min-width: 900px) 50vw, 100vw"
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  class="upcoming-img photo-reveal"
-                />
+              <div
+                class:list={['upcoming-media', fieldFor(e.data.societies[0]), { poster: !e.data.video && isPoster(e.data.cover) }]}
+                data-reveal
+                data-tilt
+              >
+                {e.data.video ? (
+                  <video
+                    class="upcoming-img"
+                    src={url(`/media/events/${e.data.video}`)}
+                    muted
+                    playsinline
+                    preload="none"
+                    aria-label={e.data.coverAlt}
+                    data-brief
+                  />
+                ) : (
+                  e.data.cover && (
+                    <Image
+                      src={e.data.cover}
+                      alt={e.data.coverAlt}
+                      widths={[480, 720, 960, 1200]}
+                      sizes="(min-width: 900px) 50vw, 100vw"
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      class="upcoming-img photo-reveal"
+                    />
+                  )
+                )}
               </div>
               <div class="upcoming-body" data-reveal style="--i: 1">
                 <p class="t-title">
@@ -96,46 +113,215 @@ for (const e of past) {
     <div class="wrap">
       <h2 id="archive-title" class="t-headline" data-reveal>Past events</h2>
       <p class="mt-6 max-w-[48ch]" data-reveal style="--i: 1">
-        Every event we have run, with photos and results.
+        Every event we have run, with videos, photos and results.
       </p>
+      {/* The list's videos loop while their event is the current one; this stops them all. */}
+      <button type="button" class="list-toggle mt-4" data-list-toggle hidden>
+        <svg class="i-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+        <svg class="i-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+        <span data-list-toggle-label>Pause the videos</span>
+      </button>
 
       {
         past.length === 0 ? (
           <p class="mt-10">The archive starts after our first event.</p>
         ) : (
-          <div class="archive">
-            {[...byYear].map(([year, events]) => (
-              <section class="archive-year" aria-labelledby={`year-${year}`}>
-                <h3 id={`year-${year}`} class="year tabular-nums">
-                  {year}
-                </h3>
-                <ul role="list">
-                  {events.map((e) => (
-                    <li class="row" data-reveal>
-                      <a href={url(`/events/${e.id}/`)} class="row-link">
-                        <span class="row-date">
-                          <time datetime={isoDate(e.data.date)}>{formatRange(e.data.date, e.data.endDate)}</time>
-                        </span>
-                        <span class="row-title">{e.data.title}</span>
-                        <span class="row-type">
-                          {e.data.type}
-                          {e.data.societies.map((s) => <SocietyLogo society={s} height={32} />)}
-                        </span>
-                      </a>
-                      <div class="row-preview" aria-hidden="true">
-                        <Image src={e.data.cover} alt="" widths={[320, 640, 900]} sizes="(min-width: 900px) 30vw, 40vw" class="preview-img" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+          <div class="archive" data-archive>
+            <div class="archive-list">
+              {[...byYear].map(([year, events]) => (
+                <section class="archive-year" aria-labelledby={`year-${year}`}>
+                  <h3 id={`year-${year}`} class="year tabular-nums">
+                    {year}
+                  </h3>
+                  <ul role="list">
+                    {events.map((e) => (
+                      <li class="row" data-reveal>
+                        <a href={url(`/events/${e.id}/`)} class="row-link" data-preview={e.id}>
+                          <span class="row-date">
+                            <time datetime={isoDate(e.data.date)}>{formatRange(e.data.date, e.data.endDate)}</time>
+                          </span>
+                          <span class="row-title">{e.data.title}</span>
+                          <span class="row-type">
+                            {e.data.type}
+                            {e.data.societies.map((s) => <SocietyLogo society={s} height={32} />)}
+                          </span>
+                        </a>
+                        <div
+                          class:list={['row-thumb', fieldFor(e.data.societies[0]), { poster: !e.data.video && isPoster(e.data.cover) }]}
+                          aria-hidden="true"
+                        >
+                          {e.data.video ? (
+                            <video class="thumb-img" src={url(`/media/events/${e.data.video}`)} muted playsinline preload="none" data-brief data-thumb={e.id} />
+                          ) : (
+                            e.data.cover && <Image src={e.data.cover} alt="" widths={[192, 288]} sizes="96px" class="thumb-img" />
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            {/* One picture frame that stays on screen beside the list (desktop). */}
+            <div class="archive-aside" aria-hidden="true">
+              <div class="preview-stack">
+                {past.map((e, i) => (
+                  <div
+                    class:list={[
+                      'row-preview',
+                      fieldFor(e.data.societies[0]),
+                      { poster: !e.data.video && isPoster(e.data.cover), 'is-on': i === 0 },
+                    ]}
+                    data-preview={e.id}
+                  >
+                    {e.data.video ? (
+                      <video class="preview-img" src={url(`/media/events/${e.data.video}`)} muted playsinline preload="none" data-brief />
+                    ) : (
+                      e.data.cover && <Image src={e.data.cover} alt="" widths={[320, 640, 900]} sizes="30vw" class="preview-img" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )
       }
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // Events with their own footage show it, not a frame grab. In the list, the current event's
+  // video plays to its end and repeats (owner's wish) until another event becomes current; the
+  // "Pause the videos" button stops them all, as anything moving longer than five seconds must be
+  // stoppable. Never under reduced motion: a still video rests on a real moment of itself (the
+  // loops open on a dip from black).
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const wide = matchMedia('(min-width: 900px)');
+  let listPaused = false;
+  const ready = (v: HTMLVideoElement, then: () => void) => {
+    v.preload = 'auto';
+    if (v.readyState >= 1) then();
+    else v.addEventListener('loadedmetadata', then, { once: true });
+  };
+  const rest = (v: HTMLVideoElement) =>
+    ready(v, () => {
+      if (v.currentTime < 0.5) v.currentTime = Math.min(1.5, v.duration / 3 || 1.5);
+    });
+  const stop = (v: HTMLVideoElement) => {
+    v.pause();
+    rest(v);
+  };
+  const loop = (v: HTMLVideoElement) => {
+    if (!motion.matches || listPaused) return stop(v);
+    v.loop = true;
+    ready(v, () => {
+      if (!listPaused) v.play().catch(() => {});
+    });
+  };
+
+  // Load a resting moment for videos about to scroll into view (phone thumbnails, upcoming card).
+  const upcomingVideos = [...document.querySelectorAll<HTMLVideoElement>('.upcoming-media video')];
+  const near = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (v.closest('.upcoming-media')) {
+          if (e.isIntersecting) loop(v);
+          else v.pause();
+          continue;
+        }
+        if (!e.isIntersecting) continue;
+        near.unobserve(v);
+        if (v.paused) rest(v);
+      }
+    },
+    { rootMargin: '200px 0px' },
+  );
+  for (const v of document.querySelectorAll<HTMLVideoElement>('.upcoming-media video, .row-thumb video')) near.observe(v);
+  let replay = () => upcomingVideos.forEach((v) => (listPaused ? stop(v) : loop(v)));
+
+  // Past events: the picture beside the list follows the event under the pointer (or keyboard
+  // focus), and otherwise the event crossing the middle of the screen as the visitor scrolls.
+  const archive = document.querySelector<HTMLElement>('[data-archive]');
+  if (archive) {
+    const links = [...archive.querySelectorAll<HTMLAnchorElement>('.row-link[data-preview]')];
+    const previews = [...archive.querySelectorAll<HTMLElement>('.row-preview[data-preview]')];
+    let pointed: string | undefined;
+    let scrolled = links[0]?.dataset.preview;
+    let playing: string | undefined;
+    let inView = false;
+
+    const listVideos = [...archive.querySelectorAll<HTMLVideoElement>('video')];
+    const show = (force = false) => {
+      const id = pointed ?? scrolled;
+      for (const p of previews) p.classList.toggle('is-on', p.dataset.preview === id);
+      for (const l of links) l.parentElement?.classList.toggle('is-current', l.dataset.preview === id);
+      if (!force && (!inView || id === playing)) return;
+      playing = inView ? id : undefined;
+      const frame = wide.matches ? previews : links.map((l) => l.parentElement as HTMLElement);
+      for (const el of frame) {
+        const v = el.querySelector<HTMLVideoElement>('video');
+        if (!v) continue;
+        const own = (el.dataset.preview ?? el.querySelector<HTMLElement>('.row-link')?.dataset.preview) === id;
+        if (own && inView) loop(v);
+        else if (!v.paused) stop(v);
+      }
+    };
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (!inView) for (const v of listVideos) v.pause();
+      show(true);
+    }).observe(archive);
+    const before = replay;
+    replay = () => {
+      before();
+      show(true);
+    };
+
+    for (const link of links) {
+      const id = link.dataset.preview;
+      const enter = () => { pointed = id; show(); };
+      const leave = () => { pointed = undefined; show(); };
+      link.addEventListener('pointerenter', enter);
+      link.addEventListener('pointerleave', leave);
+      link.addEventListener('focus', enter);
+      link.addEventListener('blur', leave);
+    }
+
+    const middle = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) scrolled = (entry.target as HTMLElement).dataset.preview;
+        }
+        show();
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    for (const link of links) middle.observe(link);
+    show();
+  }
+
+  // One button stops (and restarts) every video in the lists; hidden when motion is not wanted.
+  const toggle = document.querySelector<HTMLButtonElement>('[data-list-toggle]');
+  const label = toggle?.querySelector<HTMLElement>('[data-list-toggle-label]');
+  const syncToggle = () => {
+    if (!toggle || !label) return;
+    toggle.hidden = !motion.matches || !document.querySelector('.archive video, .upcoming-media video');
+    toggle.classList.toggle('is-paused', listPaused);
+    label.textContent = listPaused ? 'Play the videos' : 'Pause the videos';
+  };
+  toggle?.addEventListener('click', () => {
+    listPaused = !listPaused;
+    syncToggle();
+    replay();
+  });
+  motion.addEventListener('change', () => {
+    syncToggle();
+    replay();
+  });
+  syncToggle();
+</script>
 
 <style>
   .upcoming {
@@ -151,26 +337,47 @@ for (const e of past) {
     border-radius: var(--radius);
   }
   .upcoming-media :global(.upcoming-img) { width: 100%; height: 100%; object-fit: cover; }
+  /* A poster is shown whole inside the colour frame. */
+  .upcoming-media.poster :global(.upcoming-img) { object-fit: contain; border-radius: 0; }
   .upcoming-body { grid-column: 8 / span 5; }
   .upcoming:nth-child(even) .upcoming-media { grid-column: 7 / span 6; order: 2; }
   .upcoming:nth-child(even) .upcoming-body { grid-column: 1 / span 5; }
   .title-link { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: transparent; transition: text-decoration-color 160ms ease; }
+  .list-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .list-toggle[hidden] { display: none; }
+  .list-toggle:hover { color: var(--ink); }
+  .list-toggle .i-play,
+  .list-toggle.is-paused .i-pause { display: none; }
+  .list-toggle.is-paused .i-play { display: block; }
   .title-link:hover { text-decoration-color: currentColor; }
 
-  /* ----- Archive: index with preview ----- */
+  /* ----- Archive: index with a preview frame that stays on screen ----- */
   .archive {
-    position: relative;
     margin-top: 56px;
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
-    /* tall enough for the preview frame (4 of 12 columns at 4:5) */
-    min-height: calc(min(100vw, 1440px) * 0.31);
-  }
-  .archive-year {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 24px;
+    column-gap: 24px;
+  }
+  .archive-list {
+    grid-column: 1 / span 8;
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: 48px;
+    align-content: start;
+  }
+  .archive-year {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
   }
   .year {
     grid-column: 1 / span 2;
@@ -195,37 +402,58 @@ for (const e of past) {
   .row-link:hover .row-title,
   .row-link:focus-visible .row-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
-  .row-preview {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: calc((100% - 11 * 24px) / 12 * 4 + 3 * 24px);
+  /* The frame sticks below the header while the list scrolls past it. The script shows the
+     picture of the event under the pointer, or else of the event in the middle of the screen;
+     without script the first event's picture stays. */
+  .archive-aside { grid-column: 9 / span 4; }
+  .preview-stack {
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+    display: grid;
     aspect-ratio: 1;
+  }
+  .row-preview {
+    position: relative;
+    grid-area: 1 / 1;
     opacity: 0;
     overflow: hidden;
     border-radius: var(--radius);
-    pointer-events: none;
     transition: opacity 240ms ease;
   }
-  .row-preview :global(.preview-img) { width: 100%; height: 100%; object-fit: cover; }
+  .row-preview.is-on { opacity: 1; }
+  .row-preview :global(.preview-img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .upcoming-media :global(video.upcoming-img) { display: block; border-radius: var(--radius-sm); }
+  /* Posters sit whole inside the colour frame (absolute, so the frame's height always applies). */
+  .row-preview.poster :global(.preview-img),
+  .row-thumb.poster :global(.thumb-img) {
+    position: absolute;
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+  }
+  .row-thumb { display: none; }
 
-  /* The first past event shows by default; pointing at another row swaps it. */
-  .archive-year:first-child .row:first-child .row-preview { opacity: 1; }
-  .archive:has(.row-link:hover, .row-link:focus-visible) .row-preview { opacity: 0; }
-  .archive .row:has(.row-link:hover, .row-link:focus-visible) .row-preview { opacity: 1; }
   .archive:has(.row-link:hover, .row-link:focus-visible) .row-link:not(:hover, :focus-visible) { opacity: 0.4; }
+  @media (min-width: 900px) {
+    .row.is-current .row-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  }
 
   @media (max-width: 899px) {
     .upcoming { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
     .upcoming:nth-child(even) .upcoming-media { order: 0; }
-    .archive { min-height: 0; }
+    .archive,
+    .archive-list,
     .archive-year { display: block; }
+    .archive-year + .archive-year { margin-top: 48px; }
+    .archive-aside { display: none; }
     .year { margin-bottom: 8px; }
     /* Touch screens: each row shows its own picture inline. */
     .row { display: grid; grid-template-columns: 1fr 96px; gap: 16px; align-items: center; }
     .row-link { grid-template-columns: 1fr; padding: 16px 0; }
     .row-date { grid-row: auto; font-size: 15px; }
-    .row-preview { position: static; width: 96px; aspect-ratio: 1; opacity: 1 !important; }
+    .row-thumb { display: block; position: relative; width: 96px; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-sm); }
+    .row-thumb:not(.poster) :global(.thumb-img) { display: block; width: 100%; height: 100%; object-fit: cover; }
     .archive:has(.row-link:hover) .row-link:not(:hover) { opacity: 1; }
   }
 </style>

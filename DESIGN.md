@@ -204,8 +204,8 @@ Neighbouring sections never share a layout. Separate sections by a change of fie
 **Footer.** A board of flat tiles with 8px gaps: statement, navigation, location, email, then the wordmark set large on an ink tile and a "Join the chapter" tile in IEEE Blue.
 
 ## Imagery
-1. The chapter's own photographs (events, visits, team). **TODO: replace all placeholders.**
-2. Real, credited pictures of the field (substations, motors, converters, factories) from Wikimedia Commons, credited on the Credits page. They show the *world* of the societies, never the chapter's own people or events.
+1. The chapter's own photographs and footage (events, visits, team), from its Instagram, in `src/assets/chapter/`: sharp photos only, cropped to each slot's shape, never the logo strip of the export. No sharp photo of an event? Its poster, shown whole. Motion where it earns it: one muted loop in the Events header, still under reduced motion, with a pause button.
+2. No stock pictures (owner's choice). Should a photo the chapter did not take ever be needed, it goes in `src/assets/found/` with its credit on the Credits page, and it shows the *world* of the societies, never the chapter's own people or events.
 3. Rounded corners (`--radius-sm` / `--radius`), one treatment, `loading="lazy"` except the first image on screen, explicit `width`/`height`.
 
 ## Motion

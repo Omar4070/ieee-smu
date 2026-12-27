@@ -37,6 +37,14 @@ export function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * A square or portrait cover is a poster (affiche): it is shown whole on the society
+ * colour, never cropped like a landscape photo. Officers just upload it; nothing to tick.
+ */
+export function isPoster(image?: { width: number; height: number }): boolean {
+  return !!image && image.height >= image.width * 0.9;
+}
+
 export type EventEntry = CollectionEntry<'events'>;
 
 /**

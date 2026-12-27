@@ -1,10 +1,13 @@
 ---
 /**
  * Every inner page opens on its chapter colour (see DESIGN.md → Page header),
- * optionally with one picture filling its right half.
+ * optionally with one picture (or a short muted video loop) filling its right half,
+ * or with a video band: three of the chapter's loops behind the whole header, like
+ * the home hero (`band`, see src/lib/videoBand.ts).
  */
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { isPoster } from '../lib/utils';
 
 interface Props {
   title: string;
@@ -14,25 +17,112 @@ interface Props {
   size?: 'lg' | 'md';
   image?: ImageMetadata;
   imageAlt?: string;
+  /** A short muted loop (file in public/, path from url()); it takes the place of the image. No poster
+   *  frame: without motion it rests on a real moment of the video itself. */
+  video?: { src: string };
+  /** Video band: three loop paths (from url()), left, middle, right; phones show only the middle one.
+   *  The header's colour shows in the thin gaps between them; the text turns white on a navy tint. */
+  band?: [string, string, string];
 }
-const { title, lead, field = 'black', size = 'lg', image, imageAlt = '' } = Astro.props;
+const { title, lead, field = 'black', size = 'lg', image, imageAlt = '', video, band } = Astro.props;
+const poster = isPoster(image);
+const hasPicture = Boolean(!band && (image || video));
 ---
-<section class:list={['page-header field', `field-${field}`, { 'with-image': image }]} aria-labelledby="page-title">
-  <div class:list={['wrap', { 'has-image': image }]}>
+<section
+  class:list={['page-header field', `field-${field}`, { 'with-image': hasPicture, 'with-band': band }]}
+  aria-labelledby="page-title"
+  data-video-band={band ? '' : undefined}
+>
+  {
+    band && (
+      <>
+        <div class="band-media" aria-hidden="true">
+          {band.map((src, i) => (
+            <video class:list={['band-video', { 'band-side': i !== 1 }]} src={src} muted loop playsinline preload="none" />
+          ))}
+        </div>
+        <button type="button" class="band-pause" data-band-pause aria-label="Pause the background video" hidden>
+          <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+        </button>
+      </>
+    )
+  }
+  <div class:list={['wrap', { 'has-image': hasPicture }]}>
     <div class="text">
       <h1 id="page-title" class={size === 'lg' ? 't-display-lg max-w-[14ch]' : 'title-md'} data-reveal>{title}</h1>
       {lead && <p class="lead" data-reveal style="--i: 1">{lead}</p>}
       <slot />
     </div>
     {
-      image && (
+      !band && video && (
         <div class="picture" data-reveal style="--i: 2">
-          <Image src={image} alt={imageAlt} widths={[480, 800, 1200, 1600]} sizes="(min-width: 900px) 50vw, 100vw" loading="eager" class="picture-img" />
+          {/* Plays only when motion is welcome (script below); otherwise it rests on a moment of itself. */}
+          <video class="picture-img picture-video" src={video.src} muted loop playsinline preload="auto" aria-label={imageAlt} data-loop />
+          <button type="button" class="loop-toggle" data-loop-toggle aria-label="Pause the video" hidden>
+            <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+          </button>
+        </div>
+      )
+    }
+    {
+      !band && !video && image && (
+        <div class:list={['picture', { poster }]} data-reveal style="--i: 2">
+          <Image
+            src={image}
+            alt={imageAlt}
+            widths={poster ? [400, 640, 960, 1280] : [480, 800, 1200, 1600]}
+            sizes={poster ? '(min-width: 900px) 34vw, 90vw' : '(min-width: 900px) 50vw, 100vw'}
+            loading="eager"
+            class="picture-img"
+          />
         </div>
       )
     }
   </div>
 </section>
+
+<script>
+  // Video bands: shared behaviour with the home hero (continuous loops, reduced motion, pause, phones).
+  import { initVideoBand } from '../lib/videoBand';
+  for (const band of document.querySelectorAll<HTMLElement>('.page-header[data-video-band]')) initVideoBand(band);
+
+  // Header video loops: play only for visitors who have not asked for reduced motion, and give
+  // a pause button (anything moving longer than five seconds must be stoppable).
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-loop]')) {
+    const toggle = video.parentElement?.querySelector<HTMLButtonElement>('[data-loop-toggle]');
+    let paused = false;
+    // The loops open on a dip from black: when not playing, rest on a real moment instead.
+    const rest = () => {
+      const seek = () => {
+        if (video.currentTime < 0.5) video.currentTime = Math.min(1.5, video.duration / 3 || 1.5);
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener('loadedmetadata', seek, { once: true });
+    };
+    const sync = () => {
+      const play = motion.matches && !paused;
+      if (play) video.play().catch(() => {});
+      else {
+        video.pause();
+        rest();
+      }
+      if (toggle) {
+        toggle.hidden = !motion.matches;
+        toggle.classList.toggle('is-paused', !play);
+        toggle.setAttribute('aria-label', play ? 'Pause the video' : 'Play the video');
+      }
+    };
+    toggle?.addEventListener('click', () => {
+      paused = !paused;
+      sync();
+    });
+    motion.addEventListener('change', sync);
+    sync();
+  }
+</script>
 
 <style>
   .page-header {
@@ -61,11 +151,104 @@ const { title, lead, field = 'black', size = 'lg', image, imageAlt = '' } = Astr
     from { transform: scale(1.02); }
     to { transform: scale(1.08) translateX(-1.5%); }
   }
+  .picture :global(.picture-video) { display: block; object-fit: cover; animation: none; }
+  /* ----- Video band: three loops behind the whole header, navy tint, white text (as the home hero) ----- */
+  .with-band {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: clamp(420px, 60svh, 600px);
+    color: #fff;
+  }
+  .with-band .wrap { width: 100%; }
+  .band-media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: hidden;
+    background: inherit; /* the page's colour shows in the gaps */
+  }
+  .band-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(15 28 46 / 0.62);
+  }
+  .band-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .band-pause {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 16px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    transition: background 160ms ease;
+  }
+  .band-pause[hidden] { display: none; }
+  .band-pause:hover { background: rgb(255 255 255 / 0.26); }
+  .band-pause:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .band-pause .i-play,
+  .band-pause.is-paused .i-pause { display: none; }
+  .band-pause.is-paused .i-play { display: block; }
+  @media (max-width: 699px) {
+    .band-media { grid-template-columns: minmax(0, 1fr); }
+    .band-side { display: none; }
+    .with-band { min-height: 0; padding-top: clamp(96px, 30vw, 160px); }
+  }
+
+  .loop-toggle {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--black);
+    color: #fff;
+    opacity: 0.85;
+    transition: opacity 160ms ease;
+  }
+  .loop-toggle[hidden] { display: none; }
+  .loop-toggle:hover,
+  .loop-toggle:focus-visible { opacity: 1; }
+  .loop-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .loop-toggle .icon-play,
+  .loop-toggle.is-paused .icon-pause { display: none; }
+  .loop-toggle.is-paused .icon-play { display: block; }
+  /* A poster (square or portrait picture) is shown whole, centred on the band's own colour. */
+  .picture.poster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(24px, 3vw, 48px);
+  }
+  .picture.poster :global(.picture-img) {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+    animation: none;
+  }
   @media (max-width: 899px) {
     .with-image { display: block; min-height: 0; padding-top: 0; }
     .has-image { display: flex; flex-direction: column; }
     .has-image .text { width: auto; padding-top: clamp(32px, 7vw, 56px); }
     .picture { order: -1; position: relative; width: auto; margin-inline: calc(-1 * var(--gutter)); aspect-ratio: 16 / 10; }
+    .picture.poster { aspect-ratio: auto; margin-inline: 0; padding: 24px 0 0; }
+    .picture.poster :global(.picture-img) { max-height: 72svh; }
   }
   .title-md {
     max-width: 24ch;

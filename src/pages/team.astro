@@ -5,8 +5,8 @@ import Board from '../components/team/Board.astro';
 import Arrow from '../components/Arrow.astro';
 import { getTeams, url } from '../lib/utils';
 import { Image } from 'astro:assets';
-import cobot from '../assets/found/ias-cobot-arm.jpg';
-import robots from '../assets/found/ias-robot-line.jpg';
+import headerPhoto from '../assets/chapter/team-header.jpg';
+import volunteerPhoto from '../assets/chapter/team-volunteer.jpg';
 
 const [current, ...past] = await getTeams();
 ---
@@ -18,8 +18,8 @@ const [current, ...past] = await getTeams();
     field="ies"
     title="The team"
     lead="Student volunteers who plan every workshop, visit and competition. A new committee is elected each October."
-    image={cobot}
-    imageAlt="A collaborative robot arm on a steel work table"
+    image={headerPhoto}
+    imageAlt="Group photo of members after the Build Sprint workshop"
   />
 
   {
@@ -81,8 +81,8 @@ const [current, ...past] = await getTeams();
         </a>
       </div>
       <Image
-        src={robots}
-        alt="Industrial robots stacking crates along a production line"
+        src={volunteerPhoto}
+        alt="Members welcoming students at the chapter’s booth during the clubs fair"
         widths={[480, 720, 960]}
         sizes="(min-width: 900px) 45vw, 92vw"
         class="volunteer-img photo-reveal"

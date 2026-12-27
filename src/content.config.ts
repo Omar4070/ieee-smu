@@ -17,11 +17,18 @@ const events = defineCollection({
       societies: z.array(society).min(1),
       location: z.string(),
       summary: z.string().max(220),
-      cover: image(),
-      coverAlt: z.string(),
+      // A sharp photo or the poster. Optional when the event has a video: never a frame grab of it.
+      cover: image().optional(),
+      coverAlt: z.string(), // describes the video when there is one, else the cover
+      // The event's own footage, a short muted loop: a file name in public/media/events/. When set it
+      // is what the event shows everywhere (page header, Events list), instead of the cover.
+      video: z
+        .string()
+        .regex(/^[\w.-]+\.mp4$/, 'Just the file name of an .mp4 in public/media/events/')
+        .optional(),
       registrationUrl: z.url().optional(),
       gallery: z.array(z.object({ src: image(), alt: z.string() })).default([]),
-    }),
+    }).refine((e) => e.cover || e.video, { message: 'Add a cover photo, a poster or a video', path: ['cover'] }),
 });
 
 /** One Markdown file per news item in src/content/news/. */

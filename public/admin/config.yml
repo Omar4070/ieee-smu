@@ -101,11 +101,18 @@ collections:
         maxlength: 220
       - name: cover
         label: Cover photo
-        hint: A landscape photo, at least 1600 pixels wide. It fills the top of the event page.
+        hint: A sharp landscape photo, at least 1600 pixels wide, or the event's poster (square or portrait posters are shown whole). Optional when the event has a video below; never a screenshot of the video.
         widget: image
+        required: false
       - name: coverAlt
-        label: Describe the cover photo
-        hint: One short sentence for people who cannot see it, for example “Students testing a motor drive”.
+        label: Describe the video or cover photo
+        hint: One short sentence for people who cannot see it, for example “Students testing a motor drive”. With a video, describe what the video shows.
+      - name: video
+        label: Video
+        hint: If the event was filmed, its video is what the event shows, at the top of its page and in the Events list. A short silent .mp4 clip (5 to 10 seconds, 720 pixels wide, under 2 MB, steady shots with no Instagram text on them) placed in public/media/events/ in the repository; type just its file name, for example 2026-04-18-bootcamp.mp4. Put the event's photos in the gallery.
+        widget: string
+        required: false
+        pattern: ['^[\w.-]+\.mp4$', 'Just the file name, ending in .mp4']
       - name: registrationUrl
         label: Registration link
         hint: Optional. The full link to the form, starting with https://

@@ -1,43 +1,45 @@
 ---
 /**
- * "Where power meets industry": two rows of photographs of the societies' world
- * on black, sliding in opposite directions as the page scrolls (CSS scroll
+ * "Where power meets industry": two rows of the chapter's own photographs (from its
+ * Instagram) on black, sliding in opposite directions as the page scrolls (CSS scroll
  * timeline). Browsers without scroll timelines get a slow time-based drift;
- * reduced motion gets still rows you can swipe.
+ * reduced motion gets still rows you can swipe. Events without a clear photo appear
+ * through their own footage (LoopVideo), never a screenshot of it.
  */
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
-import linesDusk from '../../assets/found/pes-lines-dusk.jpg';
-import circuit from '../../assets/found/ies-circuit-green.jpg';
-import substation from '../../assets/found/pes-substation-night.jpg';
-import controlRoom from '../../assets/found/ias-control-room.jpg';
-import lightning from '../../assets/found/mood-lightning.jpg';
-import components from '../../assets/found/ies-components-macro.jpg';
-import towers from '../../assets/found/pes-cooling-towers.jpg';
-import sunset from '../../assets/found/mood-sunset-lines.jpg';
-import robots from '../../assets/found/ias-robot-line.jpg';
-import motor from '../../assets/found/ias-motor-cutaway.jpg';
+import { url } from '../../lib/utils';
+import LoopVideo from '../LoopVideo.astro';
+import safranHall from '../../assets/chapter/film-safran-hall.jpg';
+import buildSprint from '../../assets/chapter/film-build-sprint.jpg';
+import booth from '../../assets/chapter/film-booth.jpg';
+import pythonTeam from '../../assets/chapter/film-python-team.jpg';
+import qrCube from '../../assets/chapter/film-qr-cube.jpg';
+import finishedCart from '../../assets/chapter/film-finished-cart.jpg';
+import radio from '../../assets/chapter/film-radio.jpg';
+import pythonSlide from '../../assets/chapter/film-python-slide.jpg';
 
-const rowA = [
-  { src: linesDusk, alt: 'High-voltage transmission lines crossing fields at dusk', caption: 'Transmission at dusk' },
-  { src: circuit, alt: 'A backlit green circuit board with copper traces', caption: 'Circuit traces' },
-  { src: robots, alt: 'Industrial robots stacking crates on a production line', caption: 'Automated production' },
-  { src: substation, alt: 'An electrical substation lit up at night', caption: 'A substation at night' },
-  { src: motor, alt: 'A cutaway electric motor showing rotor and windings', caption: 'Inside a motor' },
+type Frame = { src?: ImageMetadata; video?: string; alt: string; caption: string };
+const rowA: Frame[] = [
+  { src: safranHall, alt: 'Members listening to an engineer in Safran’s production hall', caption: 'Inside Safran, Soliman' },
+  { src: buildSprint, alt: 'A team laughing as they build, under the 30-minute countdown', caption: 'Build Sprint' },
+  { src: booth, alt: 'Members at the chapter’s booth under the IEEE banner', caption: 'Clubs fair 2026' },
+  { src: pythonTeam, alt: 'Students gathered around one laptop at the Python workshop', caption: 'Python workshop' },
+  { src: qrCube, alt: 'Students carrying a giant QR-code cube through the clubs fair', caption: 'Sign-ups, the fun way' },
 ];
-const rowB = [
-  { src: lightning, alt: 'A lightning bolt striking from a blue storm cloud', caption: 'Raw energy' },
-  { src: controlRoom, alt: 'Switchgear panels and meters in an industrial control room', caption: 'Control room' },
-  { src: components, alt: 'Close-up of capacitors and components on a circuit board', caption: 'Power electronics up close' },
-  { src: towers, alt: 'Cooling towers of a power plant releasing steam', caption: 'Generation' },
-  { src: sunset, alt: 'Power line towers silhouetted against an orange sunset', caption: 'The grid at sunset' },
+const rowB: Frame[] = [
+  { src: finishedCart, alt: 'Four teammates holding up their balloon-powered cart', caption: 'A finished build' },
+  { src: radio, alt: 'A chapter member speaking on SMU Radio Liberté', caption: 'On SMU Radio Liberté' },
+  { src: pythonSlide, alt: 'The speaker presenting the slide One language, all three fields', caption: 'One language, all three fields' },
+  { video: '/media/events/2026-04-18-engineering-in-practice-bootcamp.mp4', alt: 'Video: the solar bootcamp, on the rooftop, wiring panels, at the inverter and in the PVsyst workshop', caption: 'Solar bootcamp' },
+  { video: '/media/events/2026-10-03-powerverse-general-meeting.mp4', alt: 'Video: the Powerverse hall, the opening ceremony and a panel discussion', caption: 'Powerverse 7.0' },
 ];
 ---
 <section class="film field-black" aria-labelledby="film-title">
   <div class="wrap film-head">
     <h2 id="film-title" class="t-headline" data-reveal>Where power meets industry</h2>
     <p class="film-lead" data-reveal style="--i: 1">
-      From the power plant to the factory floor: the world our three societies work in, and the places our visits take
-      you.
+      From the factory floor to the solar rooftop: a year of visits, workshops and fairs, in our members’ own photos.
     </p>
   </div>
 
@@ -54,7 +56,11 @@ const rowB = [
             <li class="frame">
               <figure>
                 <div class="frame-img" data-tilt>
-                  <Image src={p.src} alt={p.alt} widths={[360, 560, 800]} sizes="(min-width: 900px) 30vw, 72vw" />
+                  {p.video ? (
+                    <LoopVideo src={url(p.video)} label={p.alt} class="frame-loop" />
+                  ) : (
+                    p.src && <Image src={p.src} alt={p.alt} widths={[360, 560, 800]} sizes="(min-width: 900px) 30vw, 72vw" />
+                  )}
                 </div>
                 <figcaption>{p.caption}</figcaption>
               </figure>
@@ -100,6 +106,7 @@ const rowB = [
     filter: saturate(0.85);
   }
   .frame:hover .frame-img :global(img) { transform: scale(1.06); filter: saturate(1.1); }
+  .frame-img :global(.frame-loop) { width: 100%; height: 100%; }
   figcaption { margin-top: 12px; font-size: 15px; color: rgb(255 255 255 / 0.82); }
 
   /* Scroll-linked drift: the rows slide in opposite directions as the section passes. */

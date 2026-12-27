@@ -1,9 +1,11 @@
 ---
 /**
- * Home hero. The chapter logo's wave becomes a live three-phase current: one
- * sine per society, 120° apart, flowing across the screen. Below it, a stack
- * of file folders (one per society, then events); pointing at a society's
- * folder brings its phase forward. The front folder is the chapter itself.
+ * Home hero. The white chapter logo stands on a navy band where three of the
+ * chapter's own videos loop side by side, like the logo's three phases (one on
+ * phones). Below it the logo's wave becomes a live three-phase current: one
+ * sine per society, 120° apart, flowing across the screen. Then a stack of file
+ * folders (one per society, then events); pointing at a society's folder brings
+ * its phase forward. The front folder is the chapter itself.
  */
 import { site } from '../../config/site';
 import { societies } from '../../config/societies';
@@ -50,10 +52,23 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
 ];
 ---
 <section class="hero" aria-labelledby="hero-title">
+  <div class="hero-band" data-video-band>
+    {/* Decorative backdrop: the chapter's own footage, three loops side by side (the middle one alone on
+        phones), under a flat navy tint so the white logo and text always read. */}
+    <div class="hero-media" aria-hidden="true">
+      <video class="hero-video band-side" src={url('/media/hero/hero-left.mp4')} muted loop playsinline preload="none"></video>
+      <video class="hero-video" src={url('/media/hero/hero-middle.mp4')} muted loop playsinline preload="none"></video>
+      <video class="hero-video band-side" src={url('/media/hero/hero-right.mp4')} muted loop playsinline preload="none"></video>
+    </div>
+    <button type="button" class="hero-pause" data-band-pause aria-label="Pause the background video" hidden>
+      <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+      <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+    </button>
   <div class="wrap hero-head">
     <h1 id="hero-title" class="hero-title" data-reveal>
       <span class="sr-only">IEEE {site.studentBranch} Joint Chapter: Industry Applications, Industrial Electronics and Power &amp; Energy societies</span>
-      <!-- Both logos are decorative here: the heading text above names the chapter. -->
+      <!-- Both logos are decorative here: the heading text above names the chapter. The colour logo
+           (owner's choice) on the light band, the white one on the navy band in dark mode. -->
       <img
         src={url(site.logoColour)}
         alt=""
@@ -82,6 +97,7 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
         </span>
       </span>
     </p>
+  </div>
   </div>
 
   <svg class="wave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -132,8 +148,67 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
     min-height: calc(100svh - var(--header-h));
     overflow: hidden;
   }
+  /* ----- Video band: the loops under a flat veil in the page's own canvas colour, so the band
+     follows the theme: a white veil under the colour logo and black text (light), the navy one
+     under the white logo (dark, never black). ----- */
+  .hero-band {
+    position: relative;
+    isolation: isolate;
+    background: var(--canvas);
+    color: var(--ink);
+    padding-block: clamp(32px, 6svh, 72px) clamp(36px, 6svh, 72px);
+  }
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: hidden;
+  }
+  .hero-media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(255 255 255 / 0.74);
+  }
+  :global([data-theme='dark']) .hero-media::after { background: rgb(15 28 46 / 0.62); }
+  .hero-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hero-pause {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 16px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background: rgb(15 28 46 / 0.1);
+    color: var(--ink);
+    transition: background 160ms ease;
+  }
+  .hero-pause[hidden] { display: none; }
+  .hero-pause:hover { background: rgb(15 28 46 / 0.2); }
+  :global([data-theme='dark']) .hero-pause { background: rgb(255 255 255 / 0.14); }
+  :global([data-theme='dark']) .hero-pause:hover { background: rgb(255 255 255 / 0.26); }
+  .hero-pause:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .hero-pause .i-play,
+  .hero-pause.is-paused .i-pause { display: none; }
+  .hero-pause.is-paused .i-play { display: block; }
+  /* Phones: one column, the middle loop alone. */
+  @media (max-width: 699px) {
+    .hero-media { grid-template-columns: minmax(0, 1fr); }
+    .band-side { display: none; }
+  }
+
   .hero-head {
-    padding-top: clamp(24px, 4svh, 48px);
     text-align: center;
   }
   .hero-title { margin: 0; }
@@ -187,6 +262,7 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
   .roll-ias { text-decoration-color: var(--ias); }
   .roll-ies { text-decoration-color: var(--ies); }
   .roll-pes { text-decoration-color: var(--pes); }
+  /* On the navy band, thin lines use the lighter society tints (DESIGN.md). */
   :global([data-theme='dark']) .roll-ias { text-decoration-color: #2fae55; }
   :global([data-theme='dark']) .roll-pes { text-decoration-color: #5b8fd6; }
   @media (prefers-reduced-motion: no-preference) {
@@ -367,9 +443,6 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
   }
 
   @media (max-width: 767px) {
-    .hero-head {
-      padding-top: 48px;
-    }
     .hero-logo {
       width: min(100%, 118svh);
     }
@@ -491,4 +564,10 @@ const folders: { key: string; tab: string; logo?: string; href: string; title: s
       }
     }).observe(svg);
   }
+</script>
+
+<script>
+  // Video band: shared behaviour (continuous loops, reduced motion, pause button, phones).
+  import { initVideoBand } from '../../lib/videoBand';
+  for (const band of document.querySelectorAll<HTMLElement>('[data-video-band]')) initVideoBand(band);
 </script>

@@ -5,7 +5,7 @@
  */
 import { Image } from 'astro:assets';
 import { site } from '../../config/site';
-import linesDusk from '../../assets/found/pes-lines-dusk.jpg';
+import group from '../../assets/chapter/stats-group.jpg';
 
 const years = new Date().getFullYear() - site.founded;
 ---
@@ -18,8 +18,8 @@ const years = new Date().getFullYear() - site.founded;
   <div class="mosaic">
     <div class="photo" data-reveal>
       <Image
-        src={linesDusk}
-        alt="High-voltage transmission lines crossing fields at dusk"
+        src={group}
+        alt="Chapter members and Safran staff together in front of the Safran building"
         widths={[480, 800, 1200, 1600]}
         sizes="(min-width: 768px) 66vw, 100vw"
         class="photo-img"

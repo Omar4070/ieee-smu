@@ -1,0 +1,97 @@
+---
+/**
+ * A short muted loop of the chapter's own footage, used where no clear photo of the subject
+ * exists (owner's rule: clear photos first, else video, never a screenshot of a video).
+ * Plays while on screen; never under reduced motion, when it rests on a real moment of itself
+ * (no poster frame); and has its own pause button, since anything moving longer than five
+ * seconds must be stoppable. Pass the slot's picture class so the page's own sizing applies.
+ */
+interface Props {
+  /** Path from url(), e.g. url('/media/events/x.mp4'). */
+  src: string;
+  /** What the video shows, for people who cannot see it. */
+  label: string;
+  class?: string;
+}
+const { src, label, class: className } = Astro.props;
+---
+<div class:list={['loop-box', className]} data-loop-box>
+  <video src={src} muted loop playsinline preload="none" aria-label={label}></video>
+  <button type="button" class="loop-btn" aria-label="Pause the video" hidden>
+    <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+    <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+  </button>
+</div>
+
+<script>
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  for (const box of document.querySelectorAll<HTMLElement>('[data-loop-box]')) {
+    const video = box.querySelector('video');
+    const button = box.querySelector<HTMLButtonElement>('.loop-btn');
+    if (!video || !button) continue;
+    let stopped = false;
+    let visible = false;
+    // The loops open on a dip from black: when not playing, rest on a real moment instead.
+    const rest = () => {
+      video.preload = 'auto';
+      const seek = () => {
+        if (video.currentTime < 0.5) video.currentTime = Math.min(1.5, video.duration / 3 || 1.5);
+      };
+      if (video.readyState >= 1) seek();
+      else video.addEventListener('loadedmetadata', seek, { once: true });
+    };
+    const sync = () => {
+      const play = motion.matches && !stopped;
+      if (play && visible) {
+        video.preload = 'auto';
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+        if (visible) rest();
+      }
+      button.hidden = !motion.matches;
+      button.classList.toggle('is-paused', !play);
+      button.setAttribute('aria-label', play ? 'Pause the video' : 'Play the video');
+    };
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { rootMargin: '120px 0px' },
+    ).observe(box);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      stopped = !stopped;
+      sync();
+    });
+    motion.addEventListener('change', sync);
+  }
+</script>
+
+<style>
+  .loop-box { position: relative; overflow: hidden; border-radius: var(--radius-sm); }
+  .loop-box video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+  .loop-btn {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--black);
+    color: #fff;
+    opacity: 0.85;
+    transition: opacity 160ms ease;
+  }
+  .loop-btn[hidden] { display: none; }
+  .loop-btn:hover,
+  .loop-btn:focus-visible { opacity: 1; }
+  .loop-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .loop-btn .i-play,
+  .loop-btn.is-paused .i-pause { display: none; }
+  .loop-btn.is-paused .i-play { display: block; }
+</style>
